@@ -4,16 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b6b52">
+<meta name="description" content="Inspecao diaria da frota da Galiza.net">
 <title>Blitz de Trajeto · Galiza.net</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/icone-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blitz">
 <style>
   html,body{margin:0;height:100%;background:radial-gradient(1200px 600px at 50% -10%,#0f7d61 0%,#08513f 45%,#05372b 100%)}
   .cx{height:100%;display:grid;place-items:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  .cd{background:#fff;border-radius:18px;padding:24px;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
-  .lg{width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,#0f8a68,#075441);display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px;margin:0 auto 12px}
+  .cd{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .lg{width:52px;height:52px;border-radius:15px;background:linear-gradient(145deg,#0f8a68,#075441);display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px;margin:0 auto 14px}
   h1{font-size:17px;margin:0 0 6px;color:#0f1f28;font-weight:700}
   p{font-size:13px;color:#6d7f8b;margin:0 0 14px;line-height:1.45}
   button{border:0;background:#0b6b52;color:#fff;font-weight:650;font-size:14px;padding:11px 18px;border-radius:11px;width:100%;cursor:pointer}
   .er{color:#a9271f;font-size:12px;margin-top:10px;display:none}
+  .dica{font-size:11.5px;color:#9aa9b2;margin-top:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -23,34 +31,73 @@
   <p id="msg">Carregando o app...</p>
   <button id="bt" style="display:none">Tentar de novo</button>
   <div class="er" id="er"></div>
+  <div class="dica" id="dica"></div>
 </div></div>
 <script>
-// Carregador: baixa o app (um HTML unico) e o substitui nesta pagina.
-// O endereco fica fixo e todos abrem sempre a versao publicada no servidor.
-var FONTE = 'https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/index.html';
+var APP = 'https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/index.html';
+var CHAVE_CACHE = 'blitz-app-v2';
 
+// 1. service worker: permite abrir o app sem sinal
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+
+// 2. dica de instalacao (uma vez, so se ainda nao estiver instalado)
+(function () {
+  try {
+    if (localStorage.getItem('blitz_dica_instalar') === '1') return;
+    var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    if (standalone) return;
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    document.getElementById('dica').textContent = ios
+      ? 'Para instalar: toque em Compartilhar e depois em "Adicionar a Tela de Inicio".'
+      : 'Para instalar: menu do navegador, "Instalar app" ou "Adicionar a tela inicial".';
+    localStorage.setItem('blitz_dica_instalar', '1');
+  } catch (e) {}
+})();
+
+// 3. carrega o app
 function carregar() {
-  document.getElementById('bt').style.display = 'none';
-  document.getElementById('er').style.display = 'none';
-  document.getElementById('msg').textContent = 'Carregando o app...';
+  var bt = document.getElementById('bt'), er = document.getElementById('er'), msg = document.getElementById('msg');
+  bt.style.display = 'none';
+  er.style.display = 'none';
+  msg.textContent = 'Carregando o app...';
 
-  fetch(FONTE + '?t=' + Date.now(), { cache: 'no-store' })
+  function falhou(e) {
+    msg.textContent = 'Nao foi possivel carregar o app agora.';
+    er.textContent = 'Verifique a conexao e tente de novo. (' + (e && e.message ? e.message : 'sem copia no aparelho') + ')';
+    er.style.display = 'block';
+    bt.style.display = 'block';
+  }
+
+  fetch(APP + '?t=' + Date.now(), { cache: 'no-store' })
     .then(function (r) {
       if (!r.ok) throw new Error('servidor respondeu ' + r.status);
       return r.text();
     })
     .then(function (html) {
-      if (!html || html.indexOf('<html') < 0) throw new Error('resposta invalida do servidor');
+      if (!html || html.indexOf('<html') < 0) throw new Error('resposta invalida');
+      try {
+        caches.open(CHAVE_CACHE).then(function (c) {
+          c.put(APP, new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+        }).catch(function () {});
+      } catch (e) {}
       document.open();
       document.write(html);
       document.close();
     })
     .catch(function (e) {
-      document.getElementById('msg').textContent = 'Nao foi possivel carregar o app agora.';
-      var er = document.getElementById('er');
-      er.textContent = 'Verifique a conexao e tente de novo. (' + e.message + ')';
-      er.style.display = 'block';
-      document.getElementById('bt').style.display = 'block';
+      if (typeof caches === 'undefined') { falhou(e); return; }
+      caches.match(APP).then(function (r) {
+        if (!r) throw new Error('sem copia no aparelho');
+        return r.text();
+      }).then(function (html) {
+        document.open();
+        document.write(html);
+        document.close();
+      }).catch(function () { falhou(e); });
     });
 }
 document.getElementById('bt').onclick = carregar;
