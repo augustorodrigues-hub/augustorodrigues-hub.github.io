@@ -1,0 +1,19 @@
+{
+  "name": "Blitz de Trajeto · Galiza.net",
+  "short_name": "Blitz",
+  "description": "Inspecao diaria da frota da Galiza.net.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2f4",
+  "theme_color": "#0b6b52",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/icone-192-mask.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "https://ywpedilnbivthuqdtndg.supabase.co/storage/v1/object/public/blitz-app/icone-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
